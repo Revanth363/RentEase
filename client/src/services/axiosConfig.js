@@ -22,7 +22,7 @@ if (envBaseURL) {
     baseURL = 'http://localhost:5000';
   } else {
     // CRITICAL: Always use backend URL in production
-    baseURL = 'https://ffsd-repo-react.onrender.com';
+    baseURL = 'https://rentease-1w3r.onrender.com';
   }
 }
 
@@ -31,7 +31,7 @@ baseURL = baseURL.replace(/\/$/, '');
 
 // Safety check: if baseURL looks like frontend URL, override it
 if (baseURL.includes('rentease') || baseURL.includes('vercel')) {
-  baseURL = 'https://ffsd-repo-react.onrender.com';
+  baseURL = 'https://rentease-1w3r.onrender.com';
 }
 
 // Construct full API URL (with /api prefix)
