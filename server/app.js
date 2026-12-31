@@ -315,15 +315,15 @@ app.get("/api/properties", async (req, res) => {
   try {
     // PHASE 3: Use cached query with 30-minute TTL (static homepage data)
     const cacheResult = await cachedQuery(
-      'properties:featured:homepage',
+      'properties:featured:homepage:v2',
       async () => {
         const propertiesData = await Property.find({
           isRented: false,
           isVerified: true,
           is_popular: true,
         })
-          .select("_id name type subtype location price images")
-          .limit(6)
+          .select("_id name type subtype location price images beds baths size furnished isVerified rating reviews")
+          .limit(12)
           .lean();
         
         // Transform images array to simple string format for first image
@@ -346,6 +346,55 @@ app.get("/api/properties", async (req, res) => {
   } catch (error) {
     console.error("Error fetching properties:", error);
     res.status(500).json({ error: "Failed to load properties" });
+  }
+});
+
+// Live platform stats for Homepage (cached 15 min)
+app.get("/api/home-stats", async (req, res) => {
+  try {
+    const cacheResult = await cachedQuery(
+      "home:platform:stats:v1",
+      async () => {
+        const [verifiedHomes, activeWorkers, tenantsCount, ownersCount, paidPayments] = await Promise.all([
+          Property.countDocuments({ isVerified: true }),
+          Worker.countDocuments({ status: "Active" }),
+          Tenant.countDocuments(),
+          Owner.countDocuments(),
+          Payment.countDocuments({ status: "Paid" }),
+        ]);
+        return {
+          verifiedHomes,
+          activeWorkers,
+          happyUsers: tenantsCount + ownersCount,
+          paidPayments,
+        };
+      },
+      900
+    );
+    res.json(cacheResult.data || { verifiedHomes: 0, activeWorkers: 0, happyUsers: 0, paidPayments: 0 });
+  } catch (error) {
+    console.error("Error fetching home stats:", error);
+    res.status(500).json({ error: "Failed to load stats" });
+  }
+});
+
+// Featured available domestic workers for Homepage (cached 15 min)
+app.get("/api/featured-workers", async (req, res) => {
+  try {
+    const cacheResult = await cachedQuery(
+      "home:featured:workers:v3",
+      async () => {
+        return await Worker.find({ status: "Active", serviceStatus: "Available" })
+          .select("_id firstName lastName serviceType location area experience price rateUnit image serviceStatus isBooked")
+          .limit(4)
+          .lean();
+      },
+      900
+    );
+    res.json(cacheResult.data || []);
+  } catch (error) {
+    console.error("Error fetching featured workers:", error);
+    res.status(500).json({ error: "Failed to load workers" });
   }
 });
 

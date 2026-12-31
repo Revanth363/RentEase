@@ -26,6 +26,8 @@ import LoadingSpinner from "../components/LoadingSpinner";
 
 const HomePage = () => {
   const [propertiesData, setPropertiesData] = useState([]);
+  const [homeStats, setHomeStats] = useState({ verifiedHomes: 0, activeWorkers: 0, happyUsers: 0, paidPayments: 0 });
+  const [featuredWorkers, setFeaturedWorkers] = useState([]);
   const [sliderPropertiesData, setSliderPropertiesData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -44,6 +46,7 @@ const HomePage = () => {
   const [dynamicCategories, setDynamicCategories] = useState([]);
   const sliderRef = useRef(null);
   const articlesGridRef = useRef(null);
+  const propertyGridRef = useRef(null);
   const navigate = useNavigate();
   const { setIsLoading } = useLoading();
 
@@ -96,7 +99,7 @@ const HomePage = () => {
         setLoading(true);
         setIsLoading(true);
         
-        const [properties, sliderProperties, locationsRes, propertyTypesRes] = await Promise.all([
+        const [properties, sliderProperties, locationsRes, propertyTypesRes, statsRes, workersRes] = await Promise.all([
           fetchProperties(),
           fetchSliderProperties(),
           axios.get('/locations', { withCredentials: true }).catch(err => {
@@ -107,7 +110,12 @@ const HomePage = () => {
             console.error("Error fetching property types:", err);
             return { data: [] };
           }),
+          axios.get('/home-stats', { withCredentials: true }).catch(() => ({ data: null })),
+          axios.get('/featured-workers', { withCredentials: true }).catch(() => ({ data: [] })),
         ]);
+        
+        if (statsRes?.data) setHomeStats(statsRes.data);
+        if (Array.isArray(workersRes?.data)) setFeaturedWorkers(workersRes.data);
         
         const locationsData = locationsRes.data || [];
         const propertyTypesData = propertyTypesRes.data || [];
@@ -441,6 +449,62 @@ const HomePage = () => {
         </section>
       </div>
 
+      <section className={styles['trust-stats-section']}>
+        <div className={styles['trust-marquee-wrap']}>
+          <div className={styles['trust-marquee-track']}>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>{homeStats.verifiedHomes || propertiesData.length}</span>
+              <span className={styles['trust-stat-label']}>Verified Homes</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>{homeStats.activeWorkers}</span>
+              <span className={styles['trust-stat-label']}>Trusted Domestic Helpers</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>{homeStats.happyUsers}</span>
+              <span className={styles['trust-stat-label']}>Registered Tenants &amp; Owners</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>{homeStats.paidPayments}</span>
+              <span className={styles['trust-stat-label']}>Rent Payments Processed</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>100%</span>
+              <span className={styles['trust-stat-label']}>OTP-Verified Worker Attendance</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>100% Secure</span>
+              <span className={styles['trust-stat-label']}>Digital Rent Payments &amp; Receipts</span>
+            </div>
+
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>{homeStats.verifiedHomes || propertiesData.length}</span>
+              <span className={styles['trust-stat-label']}>Verified Homes</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>{homeStats.activeWorkers}</span>
+              <span className={styles['trust-stat-label']}>Trusted Domestic Helpers</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>{homeStats.happyUsers}</span>
+              <span className={styles['trust-stat-label']}>Registered Tenants &amp; Owners</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>{homeStats.paidPayments}</span>
+              <span className={styles['trust-stat-label']}>Rent Payments Processed</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>100%</span>
+              <span className={styles['trust-stat-label']}>OTP-Verified Worker Attendance</span>
+            </div>
+            <div className={styles['trust-stat-card']}>
+              <span className={styles['trust-stat-number']}>100% Secure</span>
+              <span className={styles['trust-stat-label']}>Digital Rent Payments &amp; Receipts</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className={styles['features-section']}>
         <div className={styles.container}>
           <div className={styles['section-header']}>
@@ -501,153 +565,193 @@ const HomePage = () => {
       </section>
       
 
-      <div className={`${styles['hidden-section']} ${styles.listings}`}>
-        <h2 className={styles['side-heading']}>Popular Listings</h2>
-        <div
-          className={styles['listing-container']}
-          onWheel={handleWheel}
-          onTouchStart={(e) => setTouchStartX1(e.touches[0].clientX)}
-          onTouchEnd={(e) => {
-            setTouchEndX1(e.changedTouches[0].clientX);
-            handleSwipe();
-          }}
-        >
-          <div className={styles.info}>
-            <h2>
-              {properties[currentIndex1]?.place || "No Popular Properties"}
-            </h2>
-            <p>{properties[currentIndex1]?.type || "Nothing to display"}</p>
+      <section className={`${styles['hidden-section']} ${styles['popular-section']}`}>
+        <div className={styles.container}>
+          <div className={styles['section-header']}>
+            <h2>Popular Listings</h2>
+            <p>Handpicked homes and apartments verified by RentEase</p>
           </div>
-          <div className={styles.image}>
-            <img
-              id="property-image"
-              src={
-                properties[currentIndex1]?.image ? properties[currentIndex1].image : "/images/placeholder.jpg"
-              }
-              alt="Property Image"
-              onError={(e) => {
-                e.target.src = "/images/placeholder.jpg";
-              }}
-            />
-          </div>
-          <div className={styles['price-container']}>
-            <div className={styles.price}>
-              ₹{" "}
-              {properties[currentIndex1]?.price?.toLocaleString("en-IN") || "0"}
-            </div>
+
+          <div className={styles['property-carousel-wrap']}>
             <button
-              className={styles['contact-btn']}
-              disabled={!properties[currentIndex1]?.id}
-              onClick={() =>
-                properties[currentIndex1]?.id &&
-                navigate(`/property?id=${properties[currentIndex1].id}`)
-              }
+              type="button"
+              aria-label="Scroll left"
+              className={`${styles['carousel-arrow']} ${styles['carousel-prev']}`}
+              onClick={() => propertyGridRef.current?.scrollBy({ left: -600, behavior: 'smooth' })}
             >
-              Contact Now
+              &lsaquo;
+            </button>
+
+            <div className={styles['property-grid']} ref={propertyGridRef}>
+              {propertiesData.map((property) => {
+                const imgUrl =
+                  property.images?.[0]
+                    ? typeof property.images[0] === "string"
+                      ? property.images[0]
+                      : property.images[0].url
+                    : "/images/placeholder.jpg";
+
+                const specs = [
+                  property.beds > 0 ? `${property.beds} Beds` : null,
+                  property.baths > 0 ? `${property.baths} Baths` : null,
+                  property.size || null,
+                  property.furnished || null,
+                ].filter(Boolean);
+
+                return (
+                  <div className={styles['property-card']} key={property._id || Math.random()}>
+                    <div className={styles['property-img-wrap']}>
+                      <img
+                        src={imgUrl}
+                        alt={property.name || property.subtype || "Property"}
+                        onError={(e) => (e.target.src = "/images/placeholder.jpg")}
+                      />
+                      {property.isVerified && (
+                        <span className={styles['verified-badge']}>✓ Verified</span>
+                      )}
+                      {property.rating && (
+                        <span className={styles['rating-badge']}>
+                          ★ {property.rating} ({property.reviews || 0})
+                        </span>
+                      )}
+                    </div>
+
+                    <div className={styles['property-body']}>
+                      <div className={styles['property-meta-row']}>
+                        <span className={styles['property-type-badge']}>
+                          {property.type || "FOR RENT"}
+                        </span>
+                        <span className={styles['property-location']}>
+                          <FontAwesomeIcon icon={faMapMarkerAlt} className={styles['location-pin']} /> {property.location || "India"}
+                        </span>
+                      </div>
+                      <h3>{property.name || `${property.subtype || "Property"} in ${property.location || ""}`}</h3>
+                      <p className={styles['property-specs']}>
+                        {specs.length > 0 ? specs.join(" • ") : (property.subtype || property.description || "Verified rental property")}
+                      </p>
+
+                      <div className={styles['property-footer']}>
+                        <span className={styles['property-price']}>
+                          ₹{(property.price || 0).toLocaleString("en-IN")}/mo
+                        </span>
+                        <button
+                          className={styles['view-btn']}
+                          disabled={!property._id}
+                          onClick={() => property._id && navigate(`/property?id=${property._id}`)}
+                        >
+                          View Details
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              aria-label="Scroll right"
+              className={`${styles['carousel-arrow']} ${styles['carousel-next']}`}
+              onClick={() => propertyGridRef.current?.scrollBy({ left: 600, behavior: 'smooth' })}
+            >
+              &rsaquo;
             </button>
           </div>
-          {properties.length > 1 && (
-            <div className={styles.controls}>
-              <button onClick={prevProperty}>&lsaquo;</button>
-              <button onClick={nextProperty}>&rsaquo;</button>
-            </div>
-          )}
         </div>
-      </div>
+      </section>
 
-      <div
-        className={`${styles['hidden-section']} ${styles['slider-container']}`}
-        onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          setTouchEndX(e.changedTouches[0].clientX);
-          handleSliderSwipe();
-        }}
-      >
-        {sliderPropertiesData.length > 1 && (
-          <button className={`${styles['nav-button']} ${styles.prev}`} onClick={prevSlide1}>
-            &lsaquo;
-          </button>
-        )}
-        <div className={styles.slider} ref={sliderRef}>
-          {sliderPropertiesData.length > 0 ? (
-            sliderPropertiesData.map((property) => (
-              <div className={styles.card} key={property._id || Math.random()}>
-                <div
-                  className={styles['slider-image']}
-                  style={{
-                    backgroundImage: `url(${
-                      property.images && property.images.length > 0
-                        ? (typeof property.images[0] === 'string' ? property.images[0] : property.images[0].url)
-                        : "/images/placeholder.jpg"
-                    })`,
-                  }}
-                  onError={(e) => {
-                    e.target.style.backgroundImage = "url('/images/placeholder.jpg')";
-                  }}
-                ></div>
-                <div className={styles.content}>
-                  <h2>{property.name || "No Name Available"}</h2>
-                  <p>{property.description || "No description available"}</p>
-                  <a
-                    className={styles.button}
-                    href={property._id ? `/property?id=${property._id}` : "#"}
-                    {...(!property._id
-                      ? { onClick: (e) => e.preventDefault() }
-                      : {})}
-                  >
-                    View Details
-                  </a>
+      {featuredWorkers.length > 0 && (
+        <section className={`${styles['hidden-section']} ${styles['workers-section']}`}>
+          <div className={styles.container}>
+            <div className={styles['section-header']}>
+              <h2>Verified Domestic Workers</h2>
+              <p>Background-checked cooks, cleaners, and caretakers ready to help</p>
+            </div>
+
+            <div className={styles['workers-grid']}>
+              {featuredWorkers.map((worker) => (
+                <div className={styles['worker-card']} key={worker._id}>
+                  <div className={styles['worker-top']}>
+                    <img
+                      src={(typeof worker.image === "string" ? worker.image : worker.image?.url) || "/images/placeholder.jpg"}
+                      alt={`${worker.firstName || ""} ${worker.lastName || ""}`}
+                      onError={(e) => (e.target.src = "/images/placeholder.jpg")}
+                    />
+                    <div>
+                      <h3>{`${worker.firstName || ""} ${worker.lastName || ""}`.trim() || "Verified Helper"}</h3>
+                      <span className={styles['worker-service-badge']}>
+                        {worker.serviceType || "Domestic Service"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className={styles['worker-meta']}>
+                    <FontAwesomeIcon icon={faMapMarkerAlt} className={styles['location-pin']} /> {worker.area ? `${worker.area}, ` : ""}{worker.location || "India"}
+                    {worker.experience ? ` • ${worker.experience} yrs exp` : ""}
+                  </p>
+
+                  <div className={styles['property-footer']}>
+                    <span className={styles['property-price']}>
+                      ₹{(worker.price || 0).toLocaleString("en-IN")}{worker.rateUnit ? `/${worker.rateUnit}` : "/mo"}
+                    </span>
+                    <button
+                      className={styles['view-btn']}
+                      onClick={() => navigate(`/worker/${worker._id}`)}
+                    >
+                      Book Now
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))
-          ) : (
-            <div className={styles.card}>
-              <div
-                className={styles['slider-image']}
-                style={{ backgroundImage: "url('/images/placeholder.jpg')" }}
-              ></div>
-              <div className={styles.content}>
-                <h2>No Properties Available</h2>
-                <p>Nothing to display</p>
-                <a
-                  className={styles.button}
-                  href="#"
-                  onClick={(e) => e.preventDefault()}
-                >
-                  View Details
-                </a>
-              </div>
+              ))}
             </div>
-          )}
-        </div>
-        {sliderPropertiesData.length > 1 && (
-          <button className={`${styles['nav-button']} ${styles.next}`} onClick={nextSlide1}>
-            &rsaquo;
-          </button>
-        )}
-      </div>
+          </div>
+        </section>
+      )}
 
-      <div className={`${styles['hidden-section']} ${styles['news-container']}`}>
-        <div className={styles['news-heading']}>
-          <h2>Latest News</h2>
-        </div>
-        <div className={styles['news-content']}>
-          <div className={styles['scrolling-news']}>
-            <span className={styles['news-item']}>
-              🌟 New properties added in Hyderabad! Check them out now. 🌟
-            </span>
-            <span className={styles['news-item']}>
-              🔥 Exclusive offer: Get 10% off on domestic services this week! 🔥
-            </span>
-            <span className={styles['news-item']}>
-              🏡 RentEase now available in Mumbai! 🏡
-            </span>
-            <span className={styles['news-item']}>
-              🎉 Pay your rent online and win exciting prizes! 🎉
-            </span>
+      <section className={`${styles['hidden-section']} ${styles['news-section']}`}>
+        <div className={styles['news-bar']}>
+          <div className={styles['news-badge']}>
+            <span>Latest News</span>
+          </div>
+          <div className={styles['ticker-wrapper']}>
+            <div className={styles['ticker-track']}>
+              <span className={styles['news-pill']}>
+                <span className={`${styles['news-dot']} ${styles['dot-orange']}`}></span>
+                New Verified Properties Added in Hyderabad &amp; Bangalore
+              </span>
+              <span className={styles['news-pill']}>
+                <span className={`${styles['news-dot']} ${styles['dot-amber']}`}></span>
+                Flat 20% Off First Domestic Cleaning Service
+              </span>
+              <span className={styles['news-pill']}>
+                <span className={`${styles['news-dot']} ${styles['dot-green']}`}></span>
+                Zero Brokerage Listings Now Live Across 12 Cities
+              </span>
+              <span className={styles['news-pill']}>
+                <span className={`${styles['news-dot']} ${styles['dot-orange']}`}></span>
+                Instant Digital Rent Receipts Available in Dashboard
+              </span>
+
+              <span className={styles['news-pill']}>
+                <span className={`${styles['news-dot']} ${styles['dot-orange']}`}></span>
+                New Verified Properties Added in Hyderabad &amp; Bangalore
+              </span>
+              <span className={styles['news-pill']}>
+                <span className={`${styles['news-dot']} ${styles['dot-amber']}`}></span>
+                Flat 20% Off First Domestic Cleaning Service
+              </span>
+              <span className={styles['news-pill']}>
+                <span className={`${styles['news-dot']} ${styles['dot-green']}`}></span>
+                Zero Brokerage Listings Now Live Across 12 Cities
+              </span>
+              <span className={styles['news-pill']}>
+                <span className={`${styles['news-dot']} ${styles['dot-orange']}`}></span>
+                Instant Digital Rent Receipts Available in Dashboard
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <div className={`${styles['hidden-section']} ${styles['articles-container']}`}>
         <div className={styles['articles-heading']}>
@@ -669,8 +773,11 @@ const HomePage = () => {
 
           <div className={styles['article-card']}>
             <div className={styles['article-image']}><img
-                src="https://www.homebazaar.com/knowledge/wp-content/uploads/2022/06/Tips-For-Renting-A-House.jpg"
-                alt="Article Image"
+                src="/images/tips-renting-home.jpg"
+                alt="Top 10 Tips for Renting a Home"
+                onError={(e) => {
+                  e.target.src = "/images/placeholder.jpg";
+                }}
               /></div>
             <div className={styles['article-content']}>
               <h3>Top 10 Tips for Renting a Home</h3>
@@ -711,8 +818,11 @@ const HomePage = () => {
           </div>
           <div className={styles['article-card']}>
             <div className={styles['article-image']}><img
-                src="https://www.homebazaar.com/knowledge/wp-content/uploads/2022/06/Features-Of-Renting-A-House.jpg"
-                alt="Article Image"
+                src="https://legaldesk.com/wp-content/uploads/2015/09/rental-agreement.jpg"
+                alt="5 Must-Have Features in a Rental Home"
+                onError={(e) => {
+                  e.target.src = "/images/placeholder.jpg";
+                }}
               /></div>
             <div className={styles['article-content']}>
               <h3>5 Must-Have Features in a Rental Home</h3>
@@ -720,8 +830,8 @@ const HomePage = () => {
                 Find out what features you should look for when renting a new
                 home.
               </p>
-               <a
-                href="https://taylors.com.au/articles/5-must-have-features-in-a-rental-property"
+              <a
+                href="https://legaldesk.com/rental-agreement/five-things-to-include-in-your-rental-agreement"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles['read-more']}
